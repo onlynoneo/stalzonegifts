@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Stalcraft Gift Calculator Premium</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='20' y='35' width='60' height='50' rx='6' fill='%23ef4444'/><rect x='15' y='25' width='70' height='12' rx='4' fill='%23f87171'/><rect x='45' y='25' width='10' height='60' fill='%23facc15'/></svg>">
+    <style>
+        :root {
+            --bg-gradient-start: #0f111a;
+            --bg-gradient-end: #07080c;
+            --panel-bg: rgba(22, 26, 41, 0.72);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --input-bg: rgba(10, 12, 20, 0.85);
+            --input-border: rgba(255, 255, 255, 0.12);
+            --input-focus: #4f46e5;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-purple: #818cf8;
+            --accent-cyan: #22d3ee;
+            --accent-green: #34d399;
+            --accent-orange: #fb923c;
+            --card-bg: rgba(255, 255, 255, 0.025);
+            --card-border: rgba(255, 255, 255, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+        }
+
+        .calculator-container {
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 18px 20px;
+            width: 100%;
+            max-width: 1400px;
+            box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.55),
+                        0 0 32px rgba(79, 70, 229, 0.05);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .header h1 {
+            font-size: clamp(20px, 2.8vw, 30px);
+            font-weight: 800;
+            background: linear-gradient(to right, #fff, var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.4px;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 290px;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .primary-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .secondary-row {
+            display: none;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .secondary-row.visible {
+            display: grid;
+        }
+
+        .gift-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.2s ease;
+        }
+
+        /* В горизонтальном виде на телефонах и компактных экранах иконка + заголовок идут в строку */
+        .gift-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .gift-card.primary .gift-header svg {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+        }
+
+        .gift-card.secondary .gift-header svg {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+        }
+
+        .gift-header svg {
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+        }
+
+        .gift-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .gift-name {
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+
+        .gift-card.secondary .gift-name {
+            font-size: 14px;
+        }
+
+        .gift-subtotal-inline {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .gift-subtotal {
+            font-size: 13px;
+            color: var(--accent-cyan);
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .gift-body {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            text-align: left;
+        }
+
+        .form-group.highlighted label {
+            color: var(--accent-purple);
+        }
+
+        label {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-main);
+            font-weight: 700;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        input:hover {
+            border-color: rgba(129, 140, 248, 0.4);
+        }
+
+        input:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.22);
+            background: rgba(10, 12, 20, 0.98);
+        }
+
+        .input-sm {
+            padding: 9px 10px;
+            font-size: 14px;
+            border-radius: 10px;
+            min-height: 40px;
+        }
+
+        .input-lg {
+            padding: 9px 10px;
+            font-size: 16px;
+            font-weight: 800;
+            text-align: center;
+            border-radius: 10px;
+            min-height: 40px;
+            border-color: rgba(255, 255, 255, 0.16);
+            background: rgba(5, 6, 10, 0.92);
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            border-radius: 12px;
+            gap: 12px;
+        }
+
+        .toggle-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            transition: 0.25s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--text-muted);
+            transition: 0.25s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: rgba(79, 70, 229, 0.35);
+            border-color: var(--accent-purple);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+            background-color: var(--accent-cyan);
+            box-shadow: 0 0 8px var(--accent-cyan);
+        }
+
+        /* БОКОВАЯ ПАНЕЛЬ ИТОГОВ */
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: sticky;
+            top: 12px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-summary {
+            padding: 18px 16px;
+            background: linear-gradient(180deg, rgba(79, 70, 229, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border-color: rgba(129, 140, 248, 0.22);
+            gap: 10px;
+        }
+
+        .card-summary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, var(--accent-purple), var(--accent-cyan));
+        }
+
+        .card-breakdown {
+            gap: 10px;
+        }
+
+        .card-breakdown::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-orange);
+        }
+
+        .card-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+        }
+
+        .stat-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-value-total {
+            font-size: clamp(24px, 2.5vw, 34px);
+            font-weight: 900;
+            letter-spacing: -0.8px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #34d399, #00f5a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(52, 211, 153, 0.15));
+        }
+
+        .breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 6px;
+        }
+
+        .breakdown-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .breakdown-item span:last-child {
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        /* Горизонтальная ориентация на смартфонах / невысоких экранах */
+        @media (max-height: 620px) and (orientation: landscape) {
+            body {
+                padding: 8px 12px;
+            }
+
+            .calculator-container {
+                padding: 12px 14px;
+                border-radius: 16px;
+            }
+
+            .header {
+                margin-bottom: 8px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .workspace {
+                grid-template-columns: minmax(0, 1fr) 235px;
+                gap: 10px;
+            }
+
+            .main-layout {
+                gap: 8px;
+            }
+
+            .primary-row,
+            .secondary-row.visible {
+                gap: 8px;
+            }
+
+            .gift-card {
+                padding: 10px;
+                gap: 8px;
+                border-radius: 12px;
+            }
+
+            .gift-card.primary .gift-header svg,
+            .gift-card.secondary .gift-header svg {
+                width: 34px;
+                height: 34px;
+            }
+
+            .gift-name,
+            .gift-card.secondary .gift-name {
+                font-size: 13px;
+            }
+
+            .gift-body {
+                gap: 6px;
+            }
+
+            .input-sm,
+            .input-lg {
+                min-height: 34px;
+                padding: 6px 8px;
+                font-size: 13px;
+            }
+
+            .toggle-container {
+                padding: 7px 12px;
+            }
+
+            .card {
+                padding: 11px 12px;
+                border-radius: 12px;
+            }
+
+            .card-summary {
+                padding: 12px;
+                gap: 6px;
+            }
+
+            .stat-value-total {
+                font-size: 22px;
+            }
+
+            .breakdown-item {
+                font-size: 12px;
+                padding-bottom: 4px;
+            }
+        }
+
+        /* Узкие экраны */
+        @media (max-width: 820px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .results-section {
+                position: static;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .primary-row,
+            .secondary-row.visible,
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-container">
+    <div class="header">
+        <h1>Stalcraft Winter Calculator</h1>
+    </div>
+
+    <div class="workspace">
+
+        <!-- ЛЕВАЯ СТОРОНА: СЕТКИ С КАРТОЧКАМИ -->
+        <div class="main-layout">
+
+            <!-- РЯД 1: ГЛАВНЫЕ ПОДАРКИ -->
+            <div class="primary-row">
+
+                <!-- ОГРОМНЫЙ -->
+                <div class="gift-card primary">
+                    <div class="gift-header">
+                        <svg viewBox="0 0 100 100">
+                            <rect x="20" y="35" width="60" height="50" rx="6" fill="#ef4444" />
+                            <rect x="15" y="25" width="70" height="12" rx="4" fill="#f87171" />
+                            <rect x="45" y="25" width="10" height="60" fill="#fbbf24" />
+                            <rect x="20" y="55" width="60" height="10" fill="#fbbf24" />
+                            <polygon points="35,42 37,45 41,45 38,48 39,52 35,50 31,52 32,48 29,45 33,45" fill="#fef08a" />
+                            <polygon points="65,65 67,68 71,68 68,71 69,75 65,73 61,75 62,71 59,68 63,68" fill="#fef08a" />
+                        </svg>
+                        <div class="gift-title-wrap">
+                            <span class="gift-name">Огромный подарок</span>
+                            <div class="gift-subtotal-inline">
+                                <span>Сумма:</span>
+                                <span class="gift-subtotal" id="subtotal-huge">0 ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gift-body">
+                        <div class="form-group">
+                            <label for="price-huge">Цена за шт.</label>
+                            <input type="number" inputmode="decimal" id="price-huge" class="input-sm" placeholder="0" min="0" step="any">
+                        </div>
+                        <div class="form-group highlighted">
+                            <label for="count-huge">Кол-во</label>
+                            <input type="number" inputmode="numeric" id="count-huge" class="input-lg" placeholder="0" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- БОЛЬШОЙ -->
+                <div class="gift-card primary">
+                    <div class="gift-header">
+                        <svg viewBox="0 0 100 100">
+                            <rect x="20" y="35" width="60" height="50" rx="6" fill="#e0f7fa" />
+                            <rect x="15" y="25" width="70" height="12" rx="4" fill="#f0fdfa" />
+                            <rect x="45" y="25" width="10" height="60" fill="#00acc1" />
+                            <rect x="20" y="55" width="60" height="10" fill="#00acc1" />
+                            <polygon points="35,42 31,48 39,48" fill="#22d3ee" />
+                            <polygon points="35,45 29,52 41,52" fill="#22d3ee" />
+                            <polygon points="65,64 61,70 69,70" fill="#22d3ee" />
+                            <polygon points="65,67 59,74 71,74" fill="#22d3ee" />
+                        </svg>
+                        <div class="gift-title-wrap">
+                            <span class="gift-name">Большой подарок</span>
+                            <div class="gift-subtotal-inline">
+                                <span>Сумма:</span>
+                                <span class="gift-subtotal" id="subtotal-large">0 ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gift-body">
+                        <div class="form-group">
+                            <label for="price-large">Цена за шт.</label>
+                            <input type="number" inputmode="decimal" id="price-large" class="input-sm" placeholder="0" min="0" step="any">
+                        </div>
+                        <div class="form-group highlighted">
+                            <label for="count-large">Кол-во</label>
+                            <input type="number" inputmode="numeric" id="count-large" class="input-lg" placeholder="0" min="0">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ТУМБЛЕР ОТОБРАЖЕНИЯ -->
+            <div class="toggle-container">
+                <span class="toggle-label">Второстепенные подарки</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggle-secondary">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <!-- РЯД 2: ВТОРОСТЕПЕННЫЕ ПОДАРКИ -->
+            <div class="secondary-row" id="secondary-row">
+
+                <!-- ОБЫЧНЫЙ -->
+                <div class="gift-card secondary">
+                    <div class="gift-header">
+                        <svg viewBox="0 0 100 100">
+                            <rect x="20" y="35" width="60" height="50" rx="6" fill="#2563eb" />
+                            <rect x="15" y="25" width="70" height="12" rx="4" fill="#3b82f6" />
+                            <rect x="45" y="25" width="10" height="60" fill="#e5e7eb" />
+                            <rect x="20" y="55" width="60" height="10" fill="#e5e7eb" />
+                        </svg>
+                        <div class="gift-title-wrap">
+                            <span class="gift-name">Обычный</span>
+                            <div class="gift-subtotal-inline">
+                                <span>Сумма:</span>
+                                <span class="gift-subtotal" id="subtotal-normal">0 ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gift-body">
+                        <div class="form-group">
+                            <label for="price-normal">Цена</label>
+                            <input type="number" inputmode="decimal" id="price-normal" class="input-sm" placeholder="0" min="0" step="any">
+                        </div>
+                        <div class="form-group highlighted">
+                            <label for="count-normal">Кол-во</label>
+                            <input type="number" inputmode="numeric" id="count-normal" class="input-lg" placeholder="0" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- МАЛЕНЬКИЙ -->
+                <div class="gift-card secondary">
+                    <div class="gift-header">
+                        <svg viewBox="0 0 100 100">
+                            <rect x="20" y="35" width="60" height="50" rx="6" fill="#16a34a" />
+                            <rect x="15" y="25" width="70" height="12" rx="4" fill="#22c55e" />
+                            <rect x="45" y="25" width="10" height="60" fill="#dc2626" />
+                            <rect x="20" y="55" width="60" height="10" fill="#dc2626" />
+                        </svg>
+                        <div class="gift-title-wrap">
+                            <span class="gift-name">Маленький</span>
+                            <div class="gift-subtotal-inline">
+                                <span>Сумма:</span>
+                                <span class="gift-subtotal" id="subtotal-small">0 ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gift-body">
+                        <div class="form-group">
+                            <label for="price-small">Цена</label>
+                            <input type="number" inputmode="decimal" id="price-small" class="input-sm" placeholder="0" min="0" step="any">
+                        </div>
+                        <div class="form-group highlighted">
+                            <label for="count-small">Кол-во</label>
+                            <input type="number" inputmode="numeric" id="count-small" class="input-lg" placeholder="0" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- СКРОМНЫЙ -->
+                <div class="gift-card secondary">
+                    <div class="gift-header">
+                        <svg viewBox="0 0 100 100">
+                            <rect x="25" y="38" width="50" height="45" rx="4" fill="#b45309" />
+                            <rect x="20" y="30" width="60" height="10" rx="3" fill="#d97706" />
+                            <rect x="47" y="30" width="6" height="53" fill="#78350f" />
+                        </svg>
+                        <div class="gift-title-wrap">
+                            <span class="gift-name">Скромный</span>
+                            <div class="gift-subtotal-inline">
+                                <span>Сумма:</span>
+                                <span class="gift-subtotal" id="subtotal-humble">0 ₽</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="gift-body">
+                        <div class="form-group">
+                            <label for="price-humble">Цена</label>
+                            <input type="number" inputmode="decimal" id="price-humble" class="input-sm" placeholder="0" min="0" step="any">
+                        </div>
+                        <div class="form-group highlighted">
+                            <label for="count-humble">Кол-во</label>
+                            <input type="number" inputmode="numeric" id="count-humble" class="input-lg" placeholder="0" min="0">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ПРАВАЯ СТОРОНА: ИТОГОВЫЙ СЧЕТЧИК -->
+        <div class="results-section">
+            <div class="card card-summary">
+                <div class="card-title">Итоговая стоимость</div>
+                <div class="stat-row">
+                    <span class="stat-label">Сумма всей сделки:</span>
+                    <span class="stat-value-total" id="total-cost">0 ₽</span>
+                </div>
+            </div>
+
+            <div class="card card-breakdown">
+                <div class="card-title">Статистика предметов</div>
+                <div class="breakdown-list">
+                    <div class="breakdown-item">
+                        <span>Всего:</span>
+                        <span id="total-count">0 шт.</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Огр. + Бол.:</span>
+                        <span id="primary-count">0 шт.</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>Второст.:</span>
+                        <span id="secondary-count">0 шт.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const gifts = {
+        huge: { priceId: 'price-huge', countId: 'count-huge', subtotalId: 'subtotal-huge' },
+        large: { priceId: 'price-large', countId: 'count-large', subtotalId: 'subtotal-large' },
+        normal: { priceId: 'price-normal', countId: 'count-normal', subtotalId: 'subtotal-normal' },
+        small: { priceId: 'price-small', countId: 'count-small', subtotalId: 'subtotal-small' },
+        humble: { priceId: 'price-humble', countId: 'count-humble', subtotalId: 'subtotal-humble' }
+    };
+
+    const toggleSecondary = document.getElementById('toggle-secondary');
+    const secondaryRow = document.getElementById('secondary-row');
+    const totalCostText = document.getElementById('total-cost');
+    const totalCountText = document.getElementById('total-count');
+    const primaryCountText = document.getElementById('primary-count');
+    const secondaryCountText = document.getElementById('secondary-count');
+
+    toggleSecondary.addEventListener('change', () => {
+        secondaryRow.classList.toggle('visible', toggleSecondary.checked);
+        saveData();
+    });
+
+    function formatNum(num) {
+        return Math.round(num).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+    }
+
+    function saveData() {
+        const data = {};
+        for (const [key, config] of Object.entries(gifts)) {
+            data[`${key}-price`] = document.getElementById(config.priceId).value;
+            data[`${key}-count`] = document.getElementById(config.countId).value;
+        }
+        data['show-secondary'] = toggleSecondary.checked;
+        localStorage.setItem('sc-gift-calc-v4', JSON.stringify(data));
+    }
+
+    function loadSavedData() {
+        const rawData = localStorage.getItem('sc-gift-calc-v4');
+        if (!rawData) return;
+        try {
+            const data = JSON.parse(rawData);
+            for (const [key, config] of Object.entries(gifts)) {
+                if (data[`${key}-price`] !== undefined) document.getElementById(config.priceId).value = data[`${key}-price`];
+                if (data[`${key}-count`] !== undefined) document.getElementById(config.countId).value = data[`${key}-count`];
+            }
+            if (data['show-secondary'] !== undefined) {
+                toggleSecondary.checked = data['show-secondary'];
+                secondaryRow.classList.toggle('visible', toggleSecondary.checked);
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function calculate() {
+        let totalCost = 0;
+        let totalCount = 0;
+        let primaryCount = 0;
+        let secondaryCount = 0;
+
+        for (const [key, config] of Object.entries(gifts)) {
+            const price = parseFloat(document.getElementById(config.priceId).value) || 0;
+            const count = parseInt(document.getElementById(config.countId).value, 10) || 0;
+            const subtotal = price * count;
+
+            document.getElementById(config.subtotalId).textContent = formatNum(subtotal);
+
+            totalCost += subtotal;
+            totalCount += count;
+
+            if (key === 'huge' || key === 'large') {
+                primaryCount += count;
+            } else {
+                secondaryCount += count;
+            }
+        }
+
+        totalCostText.textContent = formatNum(totalCost);
+        totalCountText.textContent = `${totalCount} шт.`;
+        primaryCountText.textContent = `${primaryCount} шт.`;
+        secondaryCountText.textContent = `${secondaryCount} шт.`;
+
+        saveData();
+    }
+
+    for (const config of Object.values(gifts)) {
+        document.getElementById(config.priceId).addEventListener('input', calculate);
+        document.getElementById(config.countId).addEventListener('input', calculate);
+    }
+
+    loadSavedData();
+    calculate();
+</script>
+
+</body>
+</html>
